@@ -1,35 +1,76 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React, { useState, useEffect } from "react";
+import PostForm from "./components/PostForm";
+import PostList from "./components/PostList";
+// import Toast from "./components/Toast";
 
-function App() {
-  const [count, setCount] = useState(0)
+const App = () => {
+    const [toast, setToast] = useState(null);
+    const [postBeingEdited, setPostBeingEdited] = useState(null);
+    const [scheduledPosts, setScheduledPosts] = useState(() => {
+        const saved = localStorage.getItem("scheduledPosts");
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            return parsed.map((post) => ({
+                ...post,
+                scheduledFor: new Date(post.scheduledFor),
+                created: new Date(post.created),
+            }));
+        } else {
+            return [];
+        }
+    });
 
-  return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+    useEffect(() => {
+        localStorage.setItem("scheduledPosts", JSON.stringify(scheduledPosts));
+    }, [scheduledPosts]);
 
-export default App
+    const addPost = (post) => {
+        setScheduledPosts([...scheduledPosts, post]);
+        setToast({ message: "Post scheduled successfully!", type: "success" });
+    };
+
+    const deletePost = (postId) => {
+        setScheduledPosts(scheduledPosts.filter((p) => p.id !== postId));
+        setToast({ message: "Post deleted successfully!", type: "success" });
+    };
+
+    const handleEditComplete = (updatedPost) => {
+        setScheduledPosts((prevPosts) =>
+            prevPosts.map((post) =>
+                post.id === updatedPost.id ? updatedPost : post
+            )
+        );
+        setPostBeingEdited(null);
+        setToast({ message: "Post updated successfully!", type: "success" });
+    };
+
+    return (
+        <div className="min-h-screen">
+            <div className="header">
+                <h1>Social Media Scheduler</h1>
+                <p>Plan and schedule your social media content in one place</p>
+            </div>
+            <div className="content-container">
+                <PostForm
+                    onSubmit={addPost}
+                    postToEdit={postBeingEdited}
+                    onEditComplete={handleEditComplete}
+                />
+                <PostList
+                    posts={scheduledPosts}
+                    onDelete={deletePost}
+                    onEdit={setPostBeingEdited}
+                />
+            </div>
+            {/* {toast && (
+                <Toast
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={() => setToast(null)}
+                />
+            )} */}
+        </div>
+    );
+};
+
+export default App;
